@@ -14,7 +14,7 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ id:
     .from("cases")
     .select(`
       id, requester_name, description, status, created_at, updated_at,
-      company_id, department_id, assigned_to,
+      company_id, department_id, assigned_to, closure_observation,
       companies(name),
       departments(name),
       profiles(full_name),

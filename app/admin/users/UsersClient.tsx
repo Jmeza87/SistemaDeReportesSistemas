@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
 interface Profile {
   id: string;
@@ -19,6 +20,10 @@ export default function UsersClient({ profiles: initialProfiles }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  const [editingUser, setEditingUser] = useState<Profile | null>(null);
+  const [editRole, setEditRole] = useState("member");
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const [form, setForm] = useState({
     full_name: "",
@@ -65,6 +70,30 @@ export default function UsersClient({ profiles: initialProfiles }: Props) {
     return <span className="badge badge-member">Especialista IT</span>;
   };
 
+  const handleEditRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    setSavingEdit(true);
+    setError("");
+
+    const supabase = createClient();
+    const { error: updateError } = await supabase
+      .from("profiles")
+      .update({ role: editRole })
+      .eq("id", editingUser.id);
+
+    if (updateError) {
+      setError("Error al actualizar el rol: " + updateError.message);
+      setSavingEdit(false);
+      return;
+    }
+
+    setSuccess(`Rol de "${editingUser.full_name}" actualizado.`);
+    setProfiles((p) => p.map(u => u.id === editingUser.id ? { ...u, role: editRole } : u));
+    setSavingEdit(false);
+    setTimeout(() => { setEditingUser(null); setSuccess(""); }, 1500);
+  };
+
   return (
     <>
       <div className="page-header">
@@ -94,6 +123,7 @@ export default function UsersClient({ profiles: initialProfiles }: Props) {
                   <th>Nombre Completo</th>
                   <th>Rol</th>
                   <th>Miembro desde</th>
+                  <th style={{ width: "100px", textAlign: "right" }}>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -120,6 +150,17 @@ export default function UsersClient({ profiles: initialProfiles }: Props) {
                     <td>{getRoleBadge(p.role)}</td>
                     <td style={{ fontSize: "13px", color: "var(--text-muted)" }}>
                       {new Date(p.created_at).toLocaleDateString("es-ES", { day: "2-digit", month: "long", year: "numeric" })}
+                    </td>
+                    <td style={{ textAlign: "right" }}>
+                      <button 
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => {
+                          setEditingUser(p);
+                          setEditRole(p.role);
+                        }}
+                      >
+                        Editar
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -177,6 +218,50 @@ export default function UsersClient({ profiles: initialProfiles }: Props) {
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={loading} id="submit-user-btn">
                   {loading ? <><span className="loading-spinner" style={{ width: 16, height: 16 }} /> Creando...</> : "Crear Usuario"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal editar usuario */}
+      {editingUser && (
+        <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && setEditingUser(null)}>
+          <div className="modal-content">
+            <div className="modal-header">
+              <h2 className="modal-title">Editar Usuario</h2>
+              <button
+                onClick={() => setEditingUser(null)}
+                style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", display: "flex" }}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+
+            {error && <div className="alert alert-error">{error}</div>}
+            {success && <div className="alert alert-success">✅ {success}</div>}
+
+            <form onSubmit={handleEditRole}>
+              <div className="form-group">
+                <label className="form-label">Nombre Completo</label>
+                <input type="text" className="form-input" value={editingUser.full_name} disabled style={{ opacity: 0.7 }} />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="edit-role">Rol *</label>
+                <select id="edit-role" className="form-select" value={editRole} onChange={(e) => setEditRole(e.target.value)}>
+                  <option value="member">Especialista IT</option>
+                  <option value="admin">Administrador</option>
+                </select>
+              </div>
+
+              <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end", marginTop: "16px" }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setEditingUser(null)}>
+                  Cancelar
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={savingEdit || (editingUser.role === editRole && !success)}>
+                  {savingEdit ? <><span className="loading-spinner" style={{ width: 16, height: 16 }} /> Guardando...</> : "Guardar Cambios"}
                 </button>
               </div>
             </form>

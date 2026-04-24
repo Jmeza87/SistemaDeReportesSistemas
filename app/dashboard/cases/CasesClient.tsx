@@ -10,6 +10,9 @@ interface Props {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   profiles: any[];
   currentUserId: string;
+  currentPage: number;
+  totalPages: number;
+  totalCount: number;
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -33,7 +36,7 @@ function StatusBadge({ status }: { status: string }) {
   return <span className={cls}>{dot} {status}</span>;
 }
 
-export default function CasesClientPage({ initialCases, profiles, currentUserId }: Props) {
+export default function CasesClientPage({ initialCases, profiles, currentUserId, currentPage, totalPages, totalCount }: Props) {
   const [filterAssigned, setFilterAssigned] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterCompany, setFilterCompany] = useState("all");
@@ -62,7 +65,7 @@ export default function CasesClientPage({ initialCases, profiles, currentUserId 
       <div className="page-header">
         <div>
           <h1 className="page-title">Casos</h1>
-          <p className="page-subtitle">{initialCases.length} casos registrados · {filtered.length} mostrados</p>
+          <p className="page-subtitle">{totalCount} casos activos registrados · {filtered.length} en esta página</p>
         </div>
         <Link href="/dashboard/cases/new" className="btn btn-primary" id="new-case-from-list">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -103,7 +106,6 @@ export default function CasesClientPage({ initialCases, profiles, currentUserId 
           <option value="all">📌 Todos los estatus</option>
           <option value="Solicitud">Solicitud</option>
           <option value="En Ejecución">En Ejecución</option>
-          <option value="Culminada">Culminada</option>
         </select>
 
         <select
@@ -207,6 +209,36 @@ export default function CasesClientPage({ initialCases, profiles, currentUserId 
           </div>
         )}
       </div>
+
+      {/* Paginación */}
+      {totalPages > 1 && (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "20px" }}>
+          <span style={{ fontSize: "13px", color: "var(--text-muted)" }}>
+            Página {currentPage} de {totalPages}
+          </span>
+          <div style={{ display: "flex", gap: "8px" }}>
+            {currentPage > 1 ? (
+              <Link href={`/dashboard/cases?page=${currentPage - 1}`} className="btn btn-secondary btn-sm">
+                &larr; Anterior
+              </Link>
+            ) : (
+              <button className="btn btn-secondary btn-sm" disabled style={{ opacity: 0.5 }}>
+                &larr; Anterior
+              </button>
+            )}
+            
+            {currentPage < totalPages ? (
+              <Link href={`/dashboard/cases?page=${currentPage + 1}`} className="btn btn-secondary btn-sm">
+                Siguiente &rarr;
+              </Link>
+            ) : (
+              <button className="btn btn-secondary btn-sm" disabled style={{ opacity: 0.5 }}>
+                Siguiente &rarr;
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 }

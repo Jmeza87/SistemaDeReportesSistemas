@@ -205,7 +205,6 @@ export default function ReportsClient({ cases, profiles }: Props) {
             <ResponsiveContainer width="100%" height={280}>
               <PieChart>
                 <Pie data={byStatus} cx="50%" cy="50%" innerRadius={65} outerRadius={100} paddingAngle={4} dataKey="value"
-                     label={({ percent }) => `${((percent || 0) * 100).toFixed(0)}%`}
                      labelLine={false}>
                   {byStatus.map((entry) => (
                     <Cell key={entry.name} fill={STATUS_COLORS[entry.name]} />
@@ -225,7 +224,6 @@ export default function ReportsClient({ cases, profiles }: Props) {
             <ResponsiveContainer width="100%" height={280}>
               <PieChart>
                 <Pie data={byDepartment} cx="50%" cy="50%" innerRadius={50} outerRadius={100} paddingAngle={2} dataKey="value"
-                     label={({ percent }) => (percent || 0) >= 0.05 ? `${((percent || 0) * 100).toFixed(0)}%` : ''}
                      labelLine={false}>
                   {byDepartment.map((entry, index) => {
                     const colors = ["#4F8EF7", "#10d9a0", "#f59e0b", "#a78bfa", "#f43f5e", "#0ea5e9", "#8b5cf6", "#14b8a6"];

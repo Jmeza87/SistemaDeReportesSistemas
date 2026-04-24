@@ -38,6 +38,9 @@ export default function CaseDetailClient({ caseData, userRole, currentUserId }: 
   const router = useRouter();
   const [status, setStatus] = useState<CaseStatus>(caseData.status);
   const [subtasks, setSubtasks] = useState<Subtask[]>(caseData.subtasks ?? []);
+  const [newSubtasks, setNewSubtasks] = useState<string[]>([]);
+  const [newSubtaskInput, setNewSubtaskInput] = useState("");
+  const [closureObservation, setClosureObservation] = useState(caseData.closure_observation || "");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
@@ -46,9 +49,14 @@ export default function CaseDetailClient({ caseData, userRole, currentUserId }: 
     setSaving(true);
     setError("");
     const supabase = createClient();
+    const updateData: any = { status, updated_at: new Date().toISOString() };
+    if (status === "Culminada") {
+      updateData.closure_observation = closureObservation;
+    }
+
     const { error: updateError } = await supabase
       .from("cases")
-      .update({ status, updated_at: new Date().toISOString() })
+      .update(updateData)
       .eq("id", caseData.id);
 
     if (updateError) {
@@ -62,9 +70,31 @@ export default function CaseDetailClient({ caseData, userRole, currentUserId }: 
       await supabase.from("subtasks").update({ completed: st.completed }).eq("id", st.id);
     }
 
+    // Insert new subtasks
+    for (const desc of newSubtasks) {
+      await supabase.from("subtasks").insert({
+        case_id: caseData.id,
+        description: desc,
+        completed: false,
+      });
+    }
+
     setSaved(true);
     setSaving(false);
-    setTimeout(() => { setSaved(false); router.push("/dashboard/cases"); }, 1500);
+    setTimeout(() => { 
+      setSaved(false); 
+      if (status === "Culminada") {
+        router.push("/dashboard/casos-culminados");
+      } else {
+        router.push("/dashboard/cases"); 
+      }
+    }, 1500);
+  };
+
+  const handleAddNewSubtask = () => {
+    if (!newSubtaskInput.trim()) return;
+    setNewSubtasks((prev) => [...prev, newSubtaskInput.trim()]);
+    setNewSubtaskInput("");
   };
 
   const toggleSubtask = (id: string) => {
@@ -146,6 +176,12 @@ export default function CaseDetailClient({ caseData, userRole, currentUserId }: 
                     </span>
                   </div>
                 ))}
+                {newSubtasks.map((desc, i) => (
+                  <div key={`new-${i}`} className="subtask-item" style={{ opacity: 0.7 }}>
+                    <input type="checkbox" disabled />
+                    <span className="subtask-item-text">{desc}</span>
+                  </div>
+                ))}
               </div>
               <div style={{ marginTop: "8px" }}>
                 <div style={{ height: "4px", background: "var(--border)", borderRadius: "999px", overflow: "hidden" }}>
@@ -156,6 +192,27 @@ export default function CaseDetailClient({ caseData, userRole, currentUserId }: 
                     transition: "width 0.4s ease"
                   }} />
                 </div>
+              </div>
+            </div>
+          )}
+
+          {status !== "Culminada" && (
+            <div style={{ marginTop: "20px" }}>
+              <div style={{ fontSize: "11px", fontWeight: "600", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "8px" }}>
+                Agregar Subtarea
+              </div>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Descripción de la subtarea..."
+                  value={newSubtaskInput}
+                  onChange={(e) => setNewSubtaskInput(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleAddNewSubtask()}
+                />
+                <button className="btn btn-secondary" onClick={handleAddNewSubtask} disabled={!newSubtaskInput.trim()}>
+                  Añadir
+                </button>
               </div>
             </div>
           )}
@@ -200,6 +257,22 @@ export default function CaseDetailClient({ caseData, userRole, currentUserId }: 
                 );
               })}
             </div>
+
+            {status === "Culminada" && (
+              <div style={{ marginTop: "20px" }}>
+                <div style={{ fontSize: "13px", fontWeight: "700", marginBottom: "8px", color: "var(--text-secondary)" }}>
+                  Observaciones del cierre
+                </div>
+                <textarea
+                  className="form-input"
+                  rows={4}
+                  placeholder="Detalla cómo se solucionó o se cerró el caso..."
+                  value={closureObservation}
+                  onChange={(e) => setClosureObservation(e.target.value)}
+                  style={{ resize: "vertical", width: "100%" }}
+                />
+              </div>
+            )}
 
             <div style={{ marginTop: "20px", display: "flex", flexDirection: "column", gap: "8px" }}>
               {error && <div className="alert alert-error" style={{ margin: 0 }}>{error}</div>}
